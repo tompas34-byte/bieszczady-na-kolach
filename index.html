@@ -382,102 +382,14 @@
         // ==========================================
         // DANE STARTOWE (Zapisywane i odczytywane z localStorage)
         // ==========================================
-        const STORAGE_KEY_JOBS = 'bieszczady_na_kolach_jobs_v1';
+        const STORAGE_KEY_JOBS_V2 = 'bieszczady_na_kolach_jobs_v1';
 
-        const DEFAULT_JOBS = [
-            {
-                id: 'job-1',
-                from: 'Sanok PKP',
-                to: 'Wetlina',
-                date: '2026-12-31',
-                time: '15:30',
-                passengers: '6 osób (Bus)',
-                description: 'Przyjeżdżamy pociągiem na Sylwestra. 6 osób + duże plecaki i torby z zakupami.',
-                name: 'Kasia i ekipa',
-                phone: '601 234 567',
-                createdAt: 'Dzisiaj, 09:15',
-                offers: [
-                    { price: '280', car: 'Bus VW Transporter (8 os.)', phone: '500 111 222' },
-                    { price: '260', car: 'Mercedes Vito (7 os.)', phone: '602 333 444' }
-                ]
-            },
-            {
-                id: 'job-2',
-                from: 'Ustrzyki Dolne',
-                to: 'Ustrzyki Górne',
-                date: '2027-01-02',
-                time: '08:00',
-                passengers: '4 osoby',
-                description: 'Wyjazd na narty / szlak zimowy, mamy sprzęt narciarski w pokrowcach.',
-                name: 'Marek',
-                phone: '509 876 543',
-                createdAt: 'Wczoraj, 18:40',
-                offers: [
-                    { price: '160', car: 'Kombi 4x4 + box na narty', phone: '690 555 666' }
-                ]
-            },
-            {
-                id: 'job-3',
-                from: 'Przemyśl Główny',
-                to: 'Solina / Polańczyk',
-                date: '2027-01-03',
-                time: '13:45',
-                passengers: '2 osoby',
-                description: 'Bezpośredni transfer spod dworca PKP pod sam domek w Polańczyku.',
-                name: 'Tomasz i Ania',
-                phone: '790 112 233',
-                createdAt: 'Wczoraj, 12:10',
-                offers: []
-            },
-            {
-                id: 'job-4',
-                from: 'Lesko',
-                to: 'Cisna',
-                date: '2027-01-01',
-                time: '02:00',
-                passengers: '3-4 osoby',
-                description: 'Powrót z imprezy sylwestrowej z centrum Leska do domków koło Cisnej.',
-                name: 'Paweł',
-                phone: '605 443 322',
-                createdAt: '2 dni temu',
-                offers: [
-                    { price: '190', car: 'Taxi 6-osobowe (kurs nocny)', phone: '600 777 888' }
-                ]
-            }
-        ];
+        const DEFAULT_JOBS = []
+            
+        
 
-        const CARRIERS = [
-            {
-                id: 'c-1',
-                name: 'Bieszczad-Bus Janusz',
-                seats: '8–20 miejsc (Bus / Sprinter)',
-                area: 'Ustrzyki Dolne, Wetlina, Ustrzyki Górne, Sanok',
-                tag: 'Polecany',
-                phone: '600111222',
-                displayPhone: '600 111 222',
-                features: 'Transfery z PKP • Bagażnik na narty • Faktura'
-            },
-            {
-                id: 'c-2',
-                name: 'Taxi Górskie „Wilczy Szlak”',
-                seats: 'Do 6 osób (Napęd 4x4)',
-                area: 'Lesko, Solina, Polańczyk, Cisna, Wetlina',
-                tag: 'Polecany',
-                phone: '500333444',
-                displayPhone: '500 333 444',
-                features: 'Kursy nocne i sylwestrowe • Dojazd w trudny teren'
-            },
-            {
-                id: 'c-3',
-                name: 'Przewozy Sanok – Bieszczady Express',
-                seats: '8 miejsc (Komfortowy Van)',
-                area: 'Sanok, Przemyśl, Rzeszów → Całe Bieszczady',
-                tag: 'Zweryfikowany',
-                phone: '690555666',
-                displayPhone: '690 555 666',
-                features: 'Lotnisko Jasionka • Dworce PKP • Foteliki dziecięce'
-            }
-        ];
+        const CARRIERS = []
+            
 
         // Stan aplikacji
         let jobs = [];
