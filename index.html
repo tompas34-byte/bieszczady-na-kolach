@@ -395,6 +395,59 @@
         let jobs = [];
         let activeCityFilter = 'Wszystkie';
         let searchQuery = '';
+const SUPABASE_URL = 'https://sowvaralpooyhheytyjy.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_1G4jx1CdTXJ4R8pUc8Qzkw_01rINf4S';
+
+const sbHeaders = {
+  'apikey': SUPABASE_PUBLISHABLE_KEY,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+async function fetchJobsFromCloud() {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/jobs?status=eq.approved&order=created_at.desc`,
+    { headers: sbHeaders }
+  );
+  if (!res.ok) throw new Error('Błąd odczytu zleceń');
+  const rows = await res.json();
+  return rows.map(r => ({
+    id: r.id,
+    from: r.from_city,
+    to: r.to_city,
+    date: r.date,
+    time: r.time,
+    passengers: r.passengers,
+    description: r.description,
+    name: r.name,
+    phone: r.phone,
+    createdAt: r.created_at,
+    offers: Array.isArray(r.offers) ? r.offers : []
+  }));
+}
+
+async function insertJobToCloud(job) {
+  const payload = {
+    id: job.id,
+    from_city: job.from,
+    to_city: job.to,
+    date: job.date,
+    time: job.time,
+    passengers: job.passengers,
+    description: job.description || '',
+    name: job.name,
+    phone: job.phone,
+    created_at: job.createdAt,
+    offers: job.offers || [],
+    status: 'pending'
+  };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/jobs`, {
+    method: 'POST',
+    headers: sbHeaders,
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('Nie udało się zapisać zlecenia');
+}
 
         // ==========================================
         // FUNKCJE POMOCNICZE (localStorage & UI)
@@ -758,26 +811,27 @@
             });
 
             // Zapisywanie nowej oferty kierowcy
-            document.getElementById('offer-form').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const jobId = document.getElementById('offer-job-id').value;
-                const price = document.getElementById('offer-price').value.trim();
-                const car = document.getElementById('offer-car').value.trim();
-                const phone = document.getElementById('offer-phone').value.trim();
+            
+document.getElementById('offer-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const jobId = document.getElementById('offer-job').value;
+  const price = document.getElementById('offer-price').value;
+  const car = document.getElementById('offer-car').value;
+  const phone = document.getElementById('offer-phone').value;
 
-                const job = jobs.find(j => j.id === jobId);
-                if (job) {
-                    if (!job.offers) job.offers = [];
-                    job.offers.push({ price, car, phone });
-                    saveJobs();
-                    renderJobs();
-                    closeOfferModal();
-                    showToast('Twoja oferta została wysłana!');
-                }
-            });
-
-            lucide.createIcons();
-        });
-    </script>
-</body>
-</html>
+  const job = jobs.find(j => j.id === jobId);
+  if (job) {
+    if (!job.offers) job.offers = [];
+    const nextOffers = [...job.offers, { price, car, phone }];
+    try {
+      await updateJobOffersInCloud(jobId, nextOffers);
+      job.offers = nextOffers;
+      saveJobs();
+      renderJobs();
+      closeOfferModal();
+      showToast('Twoja oferta została wysłana!');
+    } catch (err) {
+      showToast('Błąd zapisu oferty w chmurze');
+    }
+  }
+});
