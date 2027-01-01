@@ -722,7 +722,8 @@
                     showToast('Zlecenie wysłane do akceptacji!');
                 } catch (err) {
                     console.error(err);
-                    showToast('Błąd zapisu zlecenia w chmurze');
+                   showToast('Błąd zapisu: ' + (err?.message || err));
+ 
                 }
             });
 
