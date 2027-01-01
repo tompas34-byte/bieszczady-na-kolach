@@ -186,7 +186,8 @@
 
             const data = await res.json();
             if (!res.ok || !data.access_token) {
-                loginError.textContent = 'Błędny e-mail lub hasło.';
+               loginError.textContent = data.error_description || data.msg || 'Błąd: ' + JSON.stringify(data);
+ ;
                 loginError.classList.remove('hidden');
                 return;
             }
