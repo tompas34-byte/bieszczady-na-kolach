@@ -362,12 +362,15 @@
         let activeCityFilter = 'Wszystkie';
         let searchQuery = '';
 
-        async function fetchJobsFromCloud() {
+                async function fetchJobsFromCloud() {
             const res = await fetch(
                 `${SUPABASE_URL}/rest/v1/jobs?status=eq.approved&order=created_at.desc`,
                 { headers: sbHeaders }
             );
-            if (!res.ok) throw new Error('Błąd odczytu zleceń');
+            if (!res.ok) {
+                const errBody = await res.text();
+                throw new Error(`HTTP ${res.status}: ${errBody}`);
+            }
             const rows = await res.json();
             return rows.map(r => ({
                 id: r.id,
@@ -404,7 +407,10 @@
                 headers: sbHeaders,
                 body: JSON.stringify(payload)
             });
-            if (!res.ok) throw new Error('Nie udało się zapisać zlecenia');
+            if (!res.ok) {
+                const errBody = await res.text();
+                throw new Error(`HTTP ${res.status}: ${errBody}`);
+            }
         }
 
         async function updateJobOffersInCloud(jobId, offers) {
@@ -416,7 +422,10 @@
                     body: JSON.stringify({ offers })
                 }
             );
-            if (!res.ok) throw new Error('Nie udało się zaktualizować ofert');
+            if (!res.ok) {
+                const errBody = await res.text();
+                throw new Error(`HTTP ${res.status}: ${errBody}`);
+            }
         }
 
         function loadJobsFromCache() {
