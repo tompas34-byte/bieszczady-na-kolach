@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Moderatora – Bieszczady Na Kołach</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4">
+    <div class="max-w-lg mx-auto space-y-4">
+        <header class="bg-[#1E3F2B] text-white p-4 rounded-2xl shadow flex items-center justify-between">
+            <div>
+                <h1 class="font-extrabold text-base">Panel Moderatora</h1>
+                <p class="text-xs text-emerald-100">Bieszczady Na Kołach</p>
+            </div>
+            <button id="logout-btn" class="hidden text-xs bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-lg font-semibold">
+                Wyloguj
+            </button>
+        </header>
+
+        <!-- Formularz logowania -->
+        <section id="login-box" class="bg-white p-5 rounded-2xl shadow space-y-3">
+            <h2 class="font-bold text-sm text-[#1E3F2B]">Zaloguj się jako administrator</h2>
+            <form id="login-form" class="space-y-3">
+                <input type="email" id="email" required placeholder="Twój e-mail z Supabase"
+                       class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                <input type="password" id="password" required placeholder="Hasło"
+                       class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                <button type="submit" class="w-full py-2.5 bg-[#D99B26] text-[#142B1D] font-bold rounded-xl text-sm">
+                    Zaloguj się
+                </button>
+            </form>
+            <p id="login-error" class="text-xs text-red-600 hidden"></p>
+        </section>
+
+        <!-- Lista zleceń -->
+        <section id="admin-panel" class="hidden space-y-3">
+            <div class="flex items-center justify-between bg-white p-3 rounded-xl shadow-sm">
+                <span class="text-xs font-bold text-slate-600">Wszystkie zlecenia (<span id="total-count">0</span>)</span>
+                <button id="refresh-btn" class="text-xs font-semibold text-[#1E3F2B] underline">Odśwież</button>
+            </div>
+            <div id="jobs-container" class="space-y-3"></div>
+        </section>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://sowvaralpooyhheytyjy.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_1G4jx1CdTXJ4R8pUc8Qzkw_01rINf4S';
+
+        let accessToken = sessionStorage.getItem('bnk_admin_token') || '';
+
+        const loginBox = document.getElementById('login-box');
+        const adminPanel = document.getElementById('admin-panel');
+        const logoutBtn = document.getElementById('logout-btn');
+        const loginError = document.getElementById('login-error');
+
+        function authHeaders() {
+            return {
+                'apikey': SUPABASE_KEY,
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            };
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        async function loadAllJobs() {
+            const container = document.getElementById('jobs-container');
+            container.innerHTML = '<p class="text-xs text-center text-slate-500 py-4">Ładowanie...</p>';
+
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/jobs?order=created_at.desc`, {
+                headers: authHeaders()
+            });
+
+            if (res.status === 401) {
+                logout();
+                return;
+            }
+
+            if (!res.ok) {
+                container.innerHTML = '<p class="text-xs text-center text-red-600 py-4">Błąd odczytu danych.</p>';
+                return;
+            }
+
+            const jobs = await res.json();
+            document.getElementById('total-count').textContent = jobs.length;
+
+            if (!jobs.length) {
+                container.innerHTML = '<p class="text-xs text-center text-slate-500 bg-white p-6 rounded-2xl">Brak zleceń w bazie.</p>';
+                return;
+            }
+
+            container.innerHTML = jobs.map(j => {
+                const isApproved = j.status === 'approved';
+                const badge = isApproved
+                    ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Opublikowane</span>'
+                    : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Oczekuje (pending)</span>';
+
+                return `
+                    <article class="bg-white p-4 rounded-2xl shadow-sm space-y-2 border border-slate-200">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="font-extrabold text-sm text-[#1E3F2B]">
+                                ${escapeHtml(j.from_city)} → ${escapeHtml(j.to_city)}
+                            </div>
+                            ${badge}
+                        </div>
+                        <div class="text-xs text-slate-600">
+                            ${escapeHtml(j.date)}, ${escapeHtml(j.time)} • ${escapeHtml(j.passengers)}
+                        </div>
+                        ${j.description ? `<p class="text-xs bg-slate-50 p-2 rounded-lg text-slate-600">${escapeHtml(j.description)}</p>` : ''}
+                        <div class="text-xs text-slate-500">
+                            ${escapeHtml(j.name)} • <a href="tel:${escapeHtml(j.phone)}" class="underline font-semibold text-[#1E3F2B]">${escapeHtml(j.phone)}</a>
+                        </div>
+                        <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                            ${!isApproved ? `
+                                <button onclick="changeStatus('${escapeHtml(j.id)}', 'approved')" class="flex-1 py-2 bg-[#1E3F2B] text-white text-xs font-bold rounded-xl">
+                                    Zatwierdź
+                                </button>
+                            ` : `
+                                <button onclick="changeStatus('${escapeHtml(j.id)}', 'pending')" class="flex-1 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+                                    Ukryj
+                                </button>
+                            `}
+                            <button onclick="deleteJob('${escapeHtml(j.id)}')" class="px-4 py-2 bg-red-100 text-red-700 text-xs font-bold rounded-xl">
+                                Usuń
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        async function changeStatus(id, status) {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/jobs?id=eq.${encodeURIComponent(id)}`, {
+                method: 'PATCH',
+                headers: authHeaders(),
+                body: JSON.stringify({ status })
+            });
+            if (res.ok) loadAllJobs();
+            else alert('Nie udało się zmienić statusu.');
+        }
+
+        async function deleteJob(id) {
+            if (!confirm('Na pewno trwale usunąć to zlecenie?')) return;
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/jobs?id=eq.${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+                headers: authHeaders()
+            });
+            if (res.ok) loadAllJobs();
+            else alert('Nie udało się usunąć zlecenia.');
+        }
+
+        function showPanel() {
+            loginBox.classList.add('hidden');
+            adminPanel.classList.remove('hidden');
+            logoutBtn.classList.remove('hidden');
+            loadAllJobs();
+        }
+
+        function logout() {
+            accessToken = '';
+            sessionStorage.removeItem('bnk_admin_token');
+            loginBox.classList.remove('hidden');
+            adminPanel.classList.add('hidden');
+            logoutBtn.classList.add('hidden');
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loginError.classList.add('hidden');
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await res.json();
+            if (!res.ok || !data.access_token) {
+                loginError.textContent = 'Błędny e-mail lub hasło.';
+                loginError.classList.remove('hidden');
+                return;
+            }
+
+            accessToken = data.access_token;
+            sessionStorage.setItem('bnk_admin_token', accessToken);
+            showPanel();
+        });
+
+        logoutBtn.addEventListener('click', logout);
+        document.getElementById('refresh-btn').addEventListener('click', loadAllJobs);
+
+        if (accessToken) showPanel();
+    </script>
+</body>
+</html>
