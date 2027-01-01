@@ -82,7 +82,8 @@
             }
 
             if (!res.ok) {
-                container.innerHTML = '<p class="text-xs text-center text-red-600 py-4">Błąd odczytu danych.</p>';
+                const errText = await res.text(); container.innerHTML = `<p class="text-xs text-red-600">Błąd ${res.status}: ${escapeHtml(errText)}</p>`;
+
                 return;
             }
 
