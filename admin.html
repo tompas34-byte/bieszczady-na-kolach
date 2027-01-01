@@ -83,6 +83,7 @@
 
             if (!res.ok) {
                 const errText = await res.text(); container.innerHTML = `<p class="text-xs text-red-600">Błąd ${res.status}: ${escapeHtml(errText)}</p>`;
+container.innerHTML = `<p class="text-xs text-red-600">Błąd ${res.status}: ${escapeHtml(errText)}</p>`;
 
                 return;
             }
